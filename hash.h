@@ -5,6 +5,8 @@
 #include <cmath>
 #include <random>
 #include <chrono>
+#include <cctype>
+#include <string>
 
 typedef std::size_t HASH_INDEX_T;
 
@@ -16,29 +18,68 @@ struct MyStringHash {
             generateRValues();
         }
     }
-    // hash function entry point (i.e. this is h(k))
+   
     HASH_INDEX_T operator()(const std::string& k) const
     {
-        // Add your code here
+        const int grp_s = 6;
+        const int num_grps = 5;
 
+        
+        unsigned long long w[num_grps] = {0, 0, 0, 0, 0};
 
+        int pos = static_cast<int>(k.size()); 
+        int grp = num_grps - 1;
+
+        while(pos > 0 && grp >= 0)
+        {
+            int start = pos - grp_s;
+            if(start < 0)
+            {
+                start = 0;
+            }
+
+            unsigned long long val = 0;
+            for(int i = start; i < pos; i++)
+            {
+                val = val * 36ULL + static_cast<unsigned long long>(letterDigitToNumber(k[i]));
+            }
+
+            w[grp] = val;
+            pos = start;
+            grp--;
+        }
+
+        
+        HASH_INDEX_T h = 0;
+        for(int i = 0; i < num_grps; i++)
+        {
+            h += static_cast<HASH_INDEX_T>(rValues[i]) * static_cast<HASH_INDEX_T>(w[i]);
+        }
+        return h;
     }
 
-    // A likely helper function is to convert a-z,0-9 to an integral value 0-35
-    HASH_INDEX_T letterDigitToNumber(char letter) const
+  
+    HASH_INDEX_T  letterDigitToNumber(char letter) const
     {
-        // Add code here or delete this helper function if you do not want it
-
+        char c = static_cast<char>(std::tolower(static_cast<unsigned char>(letter)));
+        if(c >= 'a' && c  <= 'z')
+        {
+            return static_cast<HASH_INDEX_T>(c - 'a');
+        }
+        else if(c >= '0' && c <= '9')
+        {
+            return static_cast<HASH_INDEX_T>(26 + (c - '0'));
+        }
+      
     }
 
-    // Code to generate the random R values
+
     void generateRValues()
     {
-        // obtain a seed from the system clock:
+        
         unsigned seed = std::chrono::system_clock::now().time_since_epoch().count();
-        std::mt19937 generator (seed);  // mt19937 is a standard random number generator
-
-        // Simply call generator() [it has an operator()] to get another random number
+        std::mt19937 generator (seed);  
+        
         for(int i{ 0 }; i < 5; ++i)
         {
             rValues[i] = generator();
